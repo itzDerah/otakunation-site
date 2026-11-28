@@ -511,7 +511,7 @@
 
 /* ------------------------------------------------------------------ *
  * Compact ecosystem cards (Community & Social, Guilds & Events,
- * Creators & Artists)
+ * Creators & Artists, Gaming)
  * These 4/5-column slots are narrower than the Anime & Manga feature,
  * so the shared card keeps its single-column editorial flow at desktop
  * instead of squeezing in the frame study. Everything else — frame,
@@ -605,6 +605,21 @@
     object-fit: cover;
     object-position: 62% 45%;
   }
+}
+
+/* ------------------------------------------------------------------ *
+ * Gaming artwork
+ * The ensemble scene is wide rather than portrait, so it keeps the
+ * Anime & Manga top-banner treatment at desktop instead of the
+ * full-height crop used by Guilds and Creators. This keeps the whole
+ * group visible; only exposure is raised so the scene can read.
+ * ------------------------------------------------------------------ */
+.otk-gaming-card {
+  --otk-anime-art-opacity: 0.55;
+}
+
+[data-theme="dark"] .otk-gaming-card {
+  --otk-anime-art-opacity: 0.62;
 }
 
 /* ------------------------------------------------------------------ *
