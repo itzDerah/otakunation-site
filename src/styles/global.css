@@ -511,12 +511,13 @@
 
 /* ------------------------------------------------------------------ *
  * Compact ecosystem cards (Community & Social, Guilds & Events,
- * Creators & Artists, Gaming)
- * These 4/5-column slots are narrower than the Anime & Manga feature,
+ * Creators & Artists, Gaming, Marketplace)
+ * The 4/5-column slots are narrower than the Anime & Manga feature,
  * so the shared card keeps its single-column editorial flow at desktop
- * instead of squeezing in the frame study. Everything else — frame,
- * artwork, badge, icon, ribbons, waves and typography — comes from the
- * same Anime & Manga component styles above.
+ * instead of squeezing in the frame study. Marketplace reuses the same
+ * body at full width so its artwork can carry the closing banner.
+ * Everything else — frame, artwork, badge, icon, ribbons, waves and
+ * typography — comes from the same Anime & Manga component styles above.
  * ------------------------------------------------------------------ */
 @media (min-width: 64rem) {
   .otk-anime-compact .otk-anime-compact-body {
@@ -620,6 +621,29 @@
 
 [data-theme="dark"] .otk-gaming-card {
   --otk-anime-art-opacity: 0.62;
+}
+
+/* ------------------------------------------------------------------ *
+ * Marketplace artwork
+ * The collectibles store is a wide, detailed scene that must keep the
+ * shoppers and display shelves visible. It fills the full-width card
+ * at desktop, with a crop centred on the two shoppers.
+ * Frame, mask and wash remain identical to the Anime & Manga card.
+ * ------------------------------------------------------------------ */
+.otk-marketplace-card {
+  --otk-anime-art-opacity: 0.55;
+}
+
+[data-theme="dark"] .otk-marketplace-card {
+  --otk-anime-art-opacity: 0.62;
+}
+
+@media (min-width: 64rem) {
+  .otk-marketplace-card .otk-anime-art-img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 40%;
+  }
 }
 
 /* ------------------------------------------------------------------ *

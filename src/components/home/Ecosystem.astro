@@ -6,6 +6,7 @@ import CreatorsArtistsCard from "./CreatorsArtistsCard.astro";
 import EcosystemCard from "./EcosystemCard.astro";
 import GamingCard from "./GamingCard.astro";
 import GuildsEventsCard from "./GuildsEventsCard.astro";
+import MarketplaceCard from "./MarketplaceCard.astro";
 import SectionHeading from "../ui/SectionHeading.astro";
 import Container from "../ui/Container.astro";
 import {
@@ -68,6 +69,8 @@ const spans: Record<EcosystemArea["key"], string> = {
             <CreatorsArtistsCard area={area} class={spans[area.key]} />
           ) : area.key === "gaming" ? (
             <GamingCard area={area} class={spans[area.key]} />
+          ) : area.key === "marketplace" ? (
+            <MarketplaceCard area={area} class={spans[area.key]} />
           ) : (
             <EcosystemCard area={area} class={spans[area.key]} />
           )
