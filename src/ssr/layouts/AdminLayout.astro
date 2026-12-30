@@ -5,7 +5,7 @@ import BrandLockup from "../../components/brand/BrandLockup.astro";
 interface Props {
   title: string;
   auth?: { user: { username: string }; csrf: string } | null;
-  active?: "dashboard" | "posts" | "new";
+  active?: "dashboard" | "posts" | "new" | "media";
 }
 
 const { title, auth = null, active } = Astro.props;
@@ -45,6 +45,12 @@ const navBase =
               class:list={[navBase, active === "new" ? "bg-surface text-text" : "text-text-muted hover:text-text"]}
             >
               New post
+            </a>
+            <a
+              href="/admin/media"
+              class:list={[navBase, active === "media" ? "bg-surface text-text" : "text-text-muted hover:text-text"]}
+            >
+              Media
             </a>
             <a href="/" class={`${navBase} text-text-muted hover:text-text`}>
               View site ↗

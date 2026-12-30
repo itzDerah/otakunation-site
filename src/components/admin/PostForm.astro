@@ -5,6 +5,7 @@ import {
   NEWS_CATEGORIES,
   POST_TYPES,
   TYPE_LABELS,
+  publicPostPath,
   type Post,
   type PostType,
 } from "../../lib/posts";
@@ -42,7 +43,7 @@ const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new 
 ---
 
 <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
-  <form method="post" action={actionUrl} id="post-form" class="min-w-0 space-y-6" novalidate>
+  <form method="post" action={actionUrl} id="post-form" class="min-w-0 space-y-6" enctype="multipart/form-data" novalidate>
     <input type="hidden" name="csrf" value={csrf} />
     <input type="hidden" name="type" id="post-type" value={type} />
 
@@ -130,7 +131,7 @@ const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new 
       {
         isEdit && post?.status === "published" && (
           <a
-            href={post.type === "news" ? `/news/${post.slug}` : `/admin/posts/${post.id}`}
+            href={publicPostPath(post)}
             class="otk-text-link ml-auto text-sm"
             target="_blank"
             rel="noopener"
@@ -265,6 +266,17 @@ const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new 
     <section class="otk-corners relative border border-border bg-surface p-5">
       <h2 class="otk-eyebrow">Cover image</h2>
       <div class="mt-4 space-y-4">
+        {
+          cur.cover_image && (
+            <div class="overflow-hidden border border-border bg-bg-subtle">
+              <img
+                src={cur.cover_image}
+                alt={cur.cover_alt ?? ""}
+                class="aspect-[16/9] w-full object-cover"
+              />
+            </div>
+          )
+        }
         <div class="space-y-2">
           <label for="cover_image" class="otk-label">Image path or URL</label>
           <input
@@ -288,6 +300,19 @@ const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new 
             value={cur.cover_alt}
             placeholder="Describe the image for screen readers"
           />
+        </div>
+        <div class="space-y-2">
+          <label for="cover_file" class="otk-label">Or upload a new image</label>
+          <input
+            id="cover_file"
+            name="cover_file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+            class="otk-input file:mr-3 file:rounded file:border-0 file:bg-bg file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-text"
+          />
+          <p class="otk-help">
+            Replaces the path above when saved. Converted to WebP, max 1600 px, 8 MB.
+          </p>
         </div>
       </div>
     </section>

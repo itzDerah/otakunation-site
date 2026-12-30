@@ -1,0 +1,52 @@
+---
+export const prerender = false;
+
+import PublicLayout from "../../../ssr/layouts/PublicLayout.astro";
+import Container from "../../../components/ui/Container.astro";
+import { getPublishedBySlug } from "../../../lib/posts";
+import { markdownToText, renderMarkdown } from "../../../lib/markdown";
+
+const slug = Astro.params.slug ?? "";
+const page = getPublishedBySlug("page", slug);
+if (!page) Astro.response.status = 404;
+
+const description = page ? page.excerpt || markdownToText(page.body_md, 180) : undefined;
+const html = page ? renderMarkdown(page.body_md) : "";
+---
+
+{
+  page ? (
+    <PublicLayout
+      title={page.title}
+      description={description}
+      image={page.cover_image ?? undefined}
+      imageAlt={page.cover_alt ?? page.title}
+    >
+      <article class="otk-section">
+        <Container size="narrow">
+          <h1 class="text-3xl font-extrabold leading-[1.08] tracking-tight text-text sm:text-5xl">
+            {page.title}
+          </h1>
+          {page.excerpt && <p class="otk-lede mt-5">{page.excerpt}</p>}
+          {page.cover_image && (
+            <figure class="mt-8 overflow-hidden border border-border bg-bg-subtle">
+              <img src={page.cover_image} alt={page.cover_alt ?? page.title} class="h-auto w-full" loading="eager" decoding="async" />
+            </figure>
+          )}
+          <div class="otk-prose mt-8" set:html={html} />
+        </Container>
+      </article>
+    </PublicLayout>
+  ) : (
+    <PublicLayout title="Page not found" noindex>
+      <section class="otk-section">
+        <Container size="narrow">
+          <p class="otk-eyebrow">404</p>
+          <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">This page could not be found.</h1>
+          <p class="otk-lede mt-4">It may have been unpublished, or the link may be incorrect.</p>
+          <a href="/" class="otk-text-link mt-8 inline-flex items-center gap-1.5 text-sm">← Back to home</a>
+        </Container>
+      </section>
+    </PublicLayout>
+  )
+}

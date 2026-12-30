@@ -1,0 +1,103 @@
+---
+export const prerender = false;
+
+import { ArrowLeft, ArrowRight } from "@lucide/astro";
+import PublicLayout from "../../../ssr/layouts/PublicLayout.astro";
+import Container from "../../../components/ui/Container.astro";
+import Badge from "../../../components/ui/Badge.astro";
+import { formatDateTime, getPublishedBySlug, isPastDate } from "../../../lib/posts";
+import { markdownToText, renderMarkdown } from "../../../lib/markdown";
+
+const slug = Astro.params.slug ?? "";
+const event = getPublishedBySlug("event", slug);
+if (!event) Astro.response.status = 404;
+
+const description = event ? event.excerpt || markdownToText(event.body_md, 180) : undefined;
+const html = event ? renderMarkdown(event.body_md) : "";
+const past = event ? isPastDate(event.meta.ends_at ?? event.meta.starts_at) : false;
+const details = event
+  ? [
+      event.meta.starts_at ? { label: "Starts", value: formatDateTime(event.meta.starts_at) } : null,
+      event.meta.ends_at ? { label: "Ends", value: formatDateTime(event.meta.ends_at) } : null,
+      event.meta.location ? { label: "Location", value: event.meta.location } : null,
+      event.meta.mode ? { label: "Mode", value: event.meta.mode } : null,
+    ].filter((d): d is { label: string; value: string } => d !== null)
+  : [];
+---
+
+{
+  event ? (
+    <PublicLayout
+      title={event.title}
+      description={description}
+      image={event.cover_image ?? undefined}
+      imageAlt={event.cover_alt ?? event.title}
+    >
+      <article class="otk-section">
+        <Container size="narrow">
+          <a href="/events" class="otk-text-link inline-flex items-center gap-1.5 text-sm">
+            <ArrowLeft class="size-4" aria-hidden="true" />
+            All events
+          </a>
+
+          <header class="mt-8">
+            <div class="flex flex-wrap items-center gap-2">
+              <Badge tone={past ? "neutral" : "gold"}>{past ? "Past event" : "Upcoming"}</Badge>
+              {event.meta.mode && <span class="text-xs text-text-subtle">{event.meta.mode}</span>}
+            </div>
+            <h1 class="mt-4 text-3xl font-extrabold leading-[1.08] tracking-tight text-text sm:text-5xl">
+              {event.title}
+            </h1>
+            {event.excerpt && <p class="otk-lede mt-5">{event.excerpt}</p>}
+          </header>
+
+          {details.length > 0 && (
+            <dl class="mt-8 grid gap-4 border-y border-border py-5 sm:grid-cols-2">
+              {details.map((d) => (
+                <div>
+                  <dt class="text-[0.62rem] font-bold uppercase tracking-[0.18em] text-text-subtle">{d.label}</dt>
+                  <dd class="mt-1 text-sm font-semibold text-text">{d.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {event.cover_image && (
+            <figure class="mt-8 overflow-hidden border border-border bg-bg-subtle">
+              <img src={event.cover_image} alt={event.cover_alt ?? event.title} class="h-auto w-full" loading="eager" decoding="async" />
+            </figure>
+          )}
+
+          <div class="otk-prose mt-8" set:html={html} />
+
+          <footer class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+            <a href="/events" class="otk-text-link inline-flex items-center gap-1.5 text-sm">
+              <ArrowLeft class="size-4" aria-hidden="true" />
+              All events
+            </a>
+            {event.meta.link && (
+              <a href={event.meta.link} class="otk-text-link inline-flex items-center gap-1.5 text-sm" target="_blank" rel="noopener noreferrer">
+                Event link
+                <ArrowRight class="size-4" aria-hidden="true" />
+              </a>
+            )}
+          </footer>
+        </Container>
+      </article>
+    </PublicLayout>
+  ) : (
+    <PublicLayout title="Event not found" noindex>
+      <section class="otk-section">
+        <Container size="narrow">
+          <p class="otk-eyebrow">404</p>
+          <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">This event could not be found.</h1>
+          <p class="otk-lede mt-4">It may have been unpublished, or the link may be incorrect.</p>
+          <a href="/events" class="otk-text-link mt-8 inline-flex items-center gap-1.5 text-sm">
+            <ArrowLeft class="size-4" aria-hidden="true" />
+            All events
+          </a>
+        </Container>
+      </section>
+    </PublicLayout>
+  )
+}

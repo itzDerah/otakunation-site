@@ -1,0 +1,81 @@
+---
+export const prerender = false;
+
+import { ArrowRight } from "@lucide/astro";
+import PublicLayout from "../../../ssr/layouts/PublicLayout.astro";
+import Container from "../../../components/ui/Container.astro";
+import Badge from "../../../components/ui/Badge.astro";
+import { formatDateTime, isPastDate, listPublished, type Post } from "../../../lib/posts";
+import { markdownToText } from "../../../lib/markdown";
+
+const opportunities = listPublished("opportunity", { limit: 50 });
+const isOpen = (item: Post) => !isPastDate(item.meta.deadline);
+const open = opportunities.filter(isOpen).sort((a, b) => (a.meta.deadline ?? "9999").localeCompare(b.meta.deadline ?? "9999"));
+const closed = opportunities.filter((item) => !isOpen(item));
+const groups = [
+  { label: "Open now", items: open, empty: "No opportunities are open right now." },
+  { label: "Closed", items: closed, empty: "Nothing here yet." },
+];
+---
+
+<PublicLayout title="Opportunities" description="Ways to contribute, partner and build with Otakunation.">
+  <section class="otk-section border-b border-border">
+    <Container>
+      <p class="otk-eyebrow">Get involved</p>
+      <h1 class="mt-4 max-w-3xl text-3xl font-extrabold leading-[1.05] tracking-tight text-text sm:text-5xl">
+        Opportunities.
+      </h1>
+      <p class="otk-lede mt-5">
+        Ways to contribute, partner and build with Otakunation — openings appear here as
+        they are confirmed.
+      </p>
+    </Container>
+  </section>
+
+  <section class="otk-section">
+    <Container>
+      {
+        groups.map((group) => (
+          <div class="mb-14 last:mb-0">
+            <h2 class="text-xl font-bold text-text sm:text-2xl">{group.label}</h2>
+            {group.items.length === 0 ? (
+              <div class="mt-4 border border-border bg-surface p-6">
+                <p class="text-sm text-text-muted">{group.empty}</p>
+              </div>
+            ) : (
+              <ul class="mt-6 divide-y divide-border border-y border-border">
+                {group.items.map((item) => (
+                  <li class="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <Badge tone={isOpen(item) ? "gold" : "neutral"}>{isOpen(item) ? "Open" : "Closed"}</Badge>
+                        {item.meta.kind && (
+                          <span class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-text-subtle">{item.meta.kind}</span>
+                        )}
+                      </div>
+                      <h3 class="mt-2 text-xl font-bold leading-tight text-text">
+                        <a href={`/opportunities/${item.slug}`} class="transition-colors hover:text-gold">{item.title}</a>
+                      </h3>
+                      <p class="mt-2 max-w-prose text-sm leading-relaxed text-text-muted">
+                        {item.excerpt || markdownToText(item.body_md, 170)}
+                      </p>
+                      {item.meta.deadline && (
+                        <p class="mt-2 text-xs text-text-subtle">
+                          Deadline: {formatDateTime(item.meta.deadline)}
+                        </p>
+                      )}
+                    </div>
+                    <a href={`/opportunities/${item.slug}`} class="otk-text-link inline-flex shrink-0 items-center gap-1.5 text-sm">
+                      View
+                      <ArrowRight class="size-4" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))
+      }
+    </Container>
+  </section>
+</PublicLayout>

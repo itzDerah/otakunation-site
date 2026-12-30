@@ -51,6 +51,18 @@ CREATE TABLE IF NOT EXISTS posts (
   UNIQUE (type, slug)
 );
 CREATE INDEX IF NOT EXISTS idx_posts_public ON posts(type, is_draft, published_at);
+
+CREATE TABLE IF NOT EXISTS media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  filename TEXT NOT NULL UNIQUE,
+  original_name TEXT,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  width INTEGER,
+  height INTEGER,
+  alt TEXT,
+  created_at TEXT NOT NULL
+);
 `;
 
 declare global {

@@ -1,0 +1,99 @@
+---
+export const prerender = false;
+
+import { ArrowRight } from "@lucide/astro";
+import PublicLayout from "../../../ssr/layouts/PublicLayout.astro";
+import Container from "../../../components/ui/Container.astro";
+import Badge from "../../../components/ui/Badge.astro";
+import { formatDateTime, isPastDate, listPublished, type Post } from "../../../lib/posts";
+import { markdownToText } from "../../../lib/markdown";
+
+const events = listPublished("event", { limit: 50 });
+const isPast = (event: Post) => isPastDate(event.meta.ends_at ?? event.meta.starts_at);
+const upcoming = events
+  .filter((event) => !isPast(event))
+  .sort((a, b) => (a.meta.starts_at ?? "9999").localeCompare(b.meta.starts_at ?? "9999"));
+const past = events
+  .filter(isPast)
+  .sort((a, b) => (b.meta.starts_at ?? "").localeCompare(a.meta.starts_at ?? ""));
+
+function dateLine(event: Post): string | null {
+  const start = event.meta.starts_at ? formatDateTime(event.meta.starts_at) : null;
+  const end = event.meta.ends_at ? formatDateTime(event.meta.ends_at) : null;
+  if (start && end) return `${start} → ${end}`;
+  return start ?? end ?? null;
+}
+
+const groups = [
+  { label: "Upcoming", items: upcoming, empty: "No upcoming events are scheduled right now." },
+  { label: "Past events", items: past, empty: "Nothing here yet." },
+];
+---
+
+<PublicLayout title="Events" description="Guilds, festivals and community moments from Otakunation.">
+  <section class="otk-section border-b border-border">
+    <Container>
+      <p class="otk-eyebrow">Gatherings</p>
+      <h1 class="mt-4 max-w-3xl text-3xl font-extrabold leading-[1.05] tracking-tight text-text sm:text-5xl">
+        Events &amp; gatherings.
+      </h1>
+      <p class="otk-lede mt-5">
+        Festivals, watch parties and community moments — everything happening across the
+        nation appears here.
+      </p>
+    </Container>
+  </section>
+
+  <section class="otk-section">
+    <Container>
+      {
+        groups.map((group) => (
+          <div class="mb-14 last:mb-0">
+            <h2 class="text-xl font-bold text-text sm:text-2xl">{group.label}</h2>
+            {group.items.length === 0 ? (
+              <div class="mt-4 border border-border bg-surface p-6">
+                <p class="text-sm text-text-muted">{group.empty}</p>
+              </div>
+            ) : (
+              <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {group.items.map((event) => (
+                  <article class="otk-corners relative flex flex-col overflow-hidden border border-border bg-surface">
+                    {event.cover_image && (
+                      <a href={`/events/${event.slug}`} class="block aspect-[16/9] overflow-hidden border-b border-border bg-bg-subtle">
+                        <img src={event.cover_image} alt={event.cover_alt ?? ""} class="h-full w-full object-cover" loading="lazy" decoding="async" />
+                      </a>
+                    )}
+                    <div class="flex flex-1 flex-col p-5 sm:p-6">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <Badge tone={isPast(event) ? "neutral" : "gold"}>{isPast(event) ? "Past" : "Upcoming"}</Badge>
+                        {event.meta.mode && <span class="text-xs text-text-subtle">{event.meta.mode}</span>}
+                      </div>
+                      <h3 class="mt-3 text-xl font-bold leading-tight text-text">
+                        <a href={`/events/${event.slug}`} class="transition-colors hover:text-gold">{event.title}</a>
+                      </h3>
+                      {dateLine(event) && (
+                        <p class="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-gold">
+                          {dateLine(event)}
+                        </p>
+                      )}
+                      {event.meta.location && (
+                        <p class="mt-1 text-xs text-text-subtle">{event.meta.location}</p>
+                      )}
+                      <p class="mt-3 text-sm leading-relaxed text-text-muted">
+                        {event.excerpt || markdownToText(event.body_md, 170)}
+                      </p>
+                      <a href={`/events/${event.slug}`} class="otk-text-link mt-5 inline-flex items-center gap-1.5 text-sm">
+                        Details
+                        <ArrowRight class="size-4" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        ))
+      }
+    </Container>
+  </section>
+</PublicLayout>

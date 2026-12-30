@@ -135,6 +135,28 @@ export function formatDate(iso: string, style: "short" | "long" = "short"): stri
   }).format(date);
 }
 
+/** Date + time in UTC, e.g. "30 Dec 2026, 18:00 UTC". */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(date);
+}
+
+export function isPastDate(iso: string | null | undefined): boolean {
+  if (!iso) return false;
+  const t = new Date(iso).getTime();
+  return !Number.isNaN(t) && t < Date.now();
+}
+
 export function categoryLabel(value: string | null): string {
   return NEWS_CATEGORIES.find((c) => c.value === value)?.label ?? (value || "Update");
 }
@@ -267,6 +289,40 @@ export function postCountByType(type: PostType): { published: number; total: num
 /* ------------------------------ validation ----------------------------- */
 
 export type FormValues = Record<string, string>;
+
+/** Extract the string fields a post form submits (for re-rendering after errors). */
+export function formValues(form: FormData): FormValues {
+  const values: FormValues = {};
+  const allowed = new Set([
+    "type",
+    "title",
+    "slug",
+    "excerpt",
+    "body_md",
+    "cover_image",
+    "cover_alt",
+    "category",
+    "published_at",
+    "is_draft",
+  ]);
+  for (const key of allowed) {
+    if (key === "is_draft") {
+      const all = form.getAll("is_draft").map((v) => String(v).toLowerCase());
+      values.is_draft = all.includes("1") || all.includes("on") || all.includes("true") ? "1" : "0";
+    } else {
+      values[key] = formStringField(form, key);
+    }
+  }
+  for (const [key, value] of form.entries()) {
+    if (key.startsWith("meta_") && typeof value === "string") values[key] = value;
+  }
+  return values;
+}
+
+function formStringField(form: FormData, key: string): string {
+  const v = form.get(key);
+  return typeof v === "string" ? v : "";
+}
 
 export function validatePostForm(
   form: FormData,

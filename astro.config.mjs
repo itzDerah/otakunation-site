@@ -16,17 +16,28 @@ const CANONICAL_ORIGIN = 'https://otakunation.dpdns.org';
 const SERVER_ROUTES = [
   ['/news', './src/ssr/pages/news/index.astro'],
   ['/news/[slug]', './src/ssr/pages/news/[slug].astro'],
+  ['/events', './src/ssr/pages/events/index.astro'],
+  ['/events/[slug]', './src/ssr/pages/events/[slug].astro'],
+  ['/opportunities', './src/ssr/pages/opportunities/index.astro'],
+  ['/opportunities/[slug]', './src/ssr/pages/opportunities/[slug].astro'],
+  ['/gallery', './src/ssr/pages/gallery/index.astro'],
+  ['/gallery/[slug]', './src/ssr/pages/gallery/[slug].astro'],
+  ['/p/[slug]', './src/ssr/pages/p/[slug].astro'],
   ['/admin/login', './src/ssr/pages/admin/login.astro'],
   ['/admin', './src/ssr/pages/admin/index.astro'],
   ['/admin/posts', './src/ssr/pages/admin/posts/index.astro'],
   ['/admin/posts/new', './src/ssr/pages/admin/posts/new.astro'],
   ['/admin/posts/[id]', './src/ssr/pages/admin/posts/[id].astro'],
+  ['/admin/media', './src/ssr/pages/admin/media.astro'],
   ['/api/news', './src/ssr/pages/api/news.json.ts'],
   ['/api/admin/login', './src/ssr/pages/api/admin/login.ts'],
   ['/api/admin/logout', './src/ssr/pages/api/admin/logout.ts'],
   ['/api/admin/posts', './src/ssr/pages/api/admin/posts.ts'],
   ['/api/admin/posts/[id]', './src/ssr/pages/api/admin/posts/[id].ts'],
   ['/api/admin/preview', './src/ssr/pages/api/admin/preview.ts'],
+  ['/api/admin/upload', './src/ssr/pages/api/admin/upload.ts'],
+  ['/api/admin/media/[id]', './src/ssr/pages/api/admin/media/[id].ts'],
+  ['/uploads/[file]', './src/ssr/pages/uploads/[file].ts'],
 ];
 
 function serverRoutes() {
