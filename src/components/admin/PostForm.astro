@@ -1,0 +1,458 @@
+---
+import Button from "../ui/Button.astro";
+import {
+  META_FIELDS,
+  NEWS_CATEGORIES,
+  POST_TYPES,
+  TYPE_LABELS,
+  type Post,
+  type PostType,
+} from "../../lib/posts";
+
+interface Props {
+  mode: "new" | "edit";
+  csrf: string;
+  actionUrl: string;
+  post?: Post;
+  values?: Record<string, string>;
+  errors?: Record<string, string>;
+  defaultType?: PostType;
+}
+
+const { mode, csrf, actionUrl, post, values, errors = {}, defaultType = "news" } = Astro.props;
+const v = (key: string) => (values ? (values[key] ?? "") : "");
+
+const type: PostType = ((values?.type ?? post?.type ?? defaultType) as PostType) || "news";
+const cur = {
+  title: values ? v("title") : (post?.title ?? ""),
+  slug: values ? v("slug") : (post?.slug ?? ""),
+  excerpt: values ? v("excerpt") : (post?.excerpt ?? ""),
+  body_md: values ? v("body_md") : (post?.body_md ?? ""),
+  category: values ? v("category") : (post?.category ?? ""),
+  cover_image: values ? v("cover_image") : (post?.cover_image ?? ""),
+  cover_alt: values ? v("cover_alt") : (post?.cover_alt ?? ""),
+  is_draft: values ? v("is_draft") === "1" : post?.is_draft === 1,
+  published_at: (values ? v("published_at") : post?.published_at) || new Date().toISOString(),
+};
+
+const metaVal = (key: string) => (values ? v(`meta_${key}`) : (post?.meta?.[key] ?? ""));
+const metaFields = META_FIELDS[type] ?? [];
+const isEdit = mode === "edit" && post;
+const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new Date().toISOString() ? "scheduled" : "published");
+---
+
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+  <form method="post" action={actionUrl} id="post-form" class="min-w-0 space-y-6" novalidate>
+    <input type="hidden" name="csrf" value={csrf} />
+    <input type="hidden" name="type" id="post-type" value={type} />
+
+    <div class="space-y-2">
+      <label for="title" class="otk-label">Title <span class="text-danger" aria-hidden="true">*</span></label>
+      <input
+        id="title"
+        name="title"
+        type="text"
+        required
+        maxlength="200"
+        class:list={["otk-input", errors.title && "otk-input--invalid"]}
+        value={cur.title}
+        placeholder="A short, clear headline"
+      />
+      {errors.title && <p class="otk-error">{errors.title}</p>}
+    </div>
+
+    <div class="space-y-2">
+      <label for="slug" class="otk-label">Slug</label>
+      <input
+        id="slug"
+        name="slug"
+        type="text"
+        maxlength="80"
+        class:list={["otk-input font-mono text-sm", errors.slug && "otk-input--invalid"]}
+        value={cur.slug}
+        placeholder="auto-generated-from-title"
+        autocomplete="off"
+      />
+      {errors.slug ? (
+        <p class="otk-error">{errors.slug}</p>
+      ) : (
+        <p class="otk-help">Used in the URL. Leave blank to generate it from the title.</p>
+      )}
+    </div>
+
+    <div class="space-y-2">
+      <label for="excerpt" class="otk-label">Excerpt</label>
+      <textarea
+        id="excerpt"
+        name="excerpt"
+        rows="3"
+        maxlength="400"
+        class:list={["otk-input resize-y", errors.excerpt && "otk-input--invalid"]}
+        placeholder="One or two sentences shown in listings and social cards."
+      >{cur.excerpt}</textarea>
+      {errors.excerpt ? (
+        <p class="otk-error">{errors.excerpt}</p>
+      ) : (
+        <p class="otk-help">Optional. Up to 400 characters.</p>
+      )}
+    </div>
+
+    <div class="space-y-2">
+      <div class="flex items-center justify-between gap-3">
+        <label for="body_md" class="otk-label">Body (Markdown)</label>
+        <span class="text-2xs uppercase tracking-[0.14em] text-text-subtle">Live preview →</span>
+      </div>
+      <div class="grid gap-4 xl:grid-cols-2">
+        <textarea
+          id="body_md"
+          name="body_md"
+          rows="20"
+          class:list={["otk-input resize-y font-mono text-sm leading-relaxed", errors.body_md && "otk-input--invalid"]}
+          placeholder={"Write in Markdown.\n\n## A heading\n\nA paragraph with **bold**, *italic* and [links](https://example.com).\n\n- A list item\n- Another item"}
+          spellcheck="true"
+        >{cur.body_md}</textarea>
+        <div
+          id="preview-pane"
+          class="otk-prose min-h-40 overflow-auto border border-border bg-bg p-4 text-sm text-text xl:max-h-[36rem]"
+          aria-live="polite"
+        >
+          <p class="text-text-subtle">Preview appears here as you type.</p>
+        </div>
+      </div>
+      {errors.body_md && <p class="otk-error">{errors.body_md}</p>}
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 border-t border-border pt-5">
+      <Button type="submit" variant="primary">
+        {isEdit ? "Save changes" : "Create post"}
+      </Button>
+      <Button href="/admin/posts" variant="ghost">Cancel</Button>
+      {
+        isEdit && post?.status === "published" && (
+          <a
+            href={post.type === "news" ? `/news/${post.slug}` : `/admin/posts/${post.id}`}
+            class="otk-text-link ml-auto text-sm"
+            target="_blank"
+            rel="noopener"
+          >
+            View live ↗
+          </a>
+        )
+      }
+    </div>
+  </form>
+
+  <aside class="space-y-6 lg:sticky lg:top-6">
+    <section class="otk-corners relative border border-border bg-surface p-5">
+      <h2 class="otk-eyebrow">Publishing</h2>
+
+      <div class="mt-4 space-y-4">
+        <div class="space-y-2">
+          <label for="type-select" class="otk-label">Content type</label>
+          <select id="type-select" class="otk-input" data-type-select>
+            {
+              POST_TYPES.map((t) => (
+                <option value={t} selected={t === type}>
+                  {TYPE_LABELS[t]}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+
+        <div class="space-y-2" data-meta-type="news">
+          <label for="category" class="otk-label">Category</label>
+          <select id="category" name="category" class="otk-input">
+            <option value="">— No category —</option>
+            {
+              NEWS_CATEGORIES.map((c) => (
+                <option value={c.value} selected={c.value === cur.category}>
+                  {c.label}
+                </option>
+              ))
+            }
+          </select>
+          {errors.category && <p class="otk-error">{errors.category}</p>}
+        </div>
+
+        {
+          metaFields.map((field) => (
+            <div class="space-y-2" data-meta-type={type}>
+              <label for={`meta_${field.key}_local`} class="otk-label">
+                {field.label}
+              </label>
+              {field.kind === "datetime" ? (
+                <>
+                  <input
+                    id={`meta_${field.key}_local`}
+                    type="datetime-local"
+                    class="otk-input"
+                    data-utc-input={field.key}
+                  />
+                  <input
+                    type="hidden"
+                    name={`meta_${field.key}`}
+                    id={`meta_${field.key}`}
+                    value={metaVal(field.key)}
+                    data-utc-hidden={field.key}
+                  />
+                </>
+              ) : (
+                <input
+                  id={`meta_${field.key}`}
+                  name={`meta_${field.key}`}
+                  type={field.kind === "url" ? "url" : "text"}
+                  class:list={["otk-input", errors[`meta_${field.key}`] && "otk-input--invalid"]}
+                  value={metaVal(field.key)}
+                  placeholder={field.kind === "url" ? "https://" : field.label}
+                />
+              )}
+              {errors[`meta_${field.key}`] && <p class="otk-error">{errors[`meta_${field.key}`]}</p>}
+            </div>
+          ))
+        }
+
+        <div class="space-y-2">
+          <label for="published_local" class="otk-label">Publish date &amp; time</label>
+          <input
+            id="published_local"
+            type="datetime-local"
+            class="otk-input"
+            data-utc-input="published_at"
+          />
+          <input
+            type="hidden"
+            name="published_at"
+            id="published_at"
+            value={cur.published_at}
+            data-utc-hidden="published_at"
+          />
+          <p class="otk-help">
+            In your local time. A future time schedules the post — it appears automatically
+            when that moment arrives.
+          </p>
+          {errors.published_at && <p class="otk-error">{errors.published_at}</p>}
+        </div>
+
+        <div class="border-t border-border pt-4">
+          <input type="hidden" name="is_draft" value="0" />
+          <label class="flex items-start gap-3">
+            <input
+              type="checkbox"
+              name="is_draft"
+              value="1"
+              class="otk-checkbox mt-0.5"
+              checked={cur.is_draft}
+            />
+            <span>
+              <span class="block text-sm font-medium text-text">Keep as draft</span>
+              <span class="mt-1 block text-xs leading-relaxed text-text-subtle">
+                Drafts stay hidden no matter what the publish date says.
+              </span>
+            </span>
+          </label>
+        </div>
+
+        <div class="border-t border-border pt-4 text-xs text-text-muted">
+          <span class="uppercase tracking-[0.14em] text-text-subtle">Current state:</span>
+          <span class="ml-1 font-semibold text-text" data-status-label>
+            {status === "draft" ? "Draft" : status === "scheduled" ? "Scheduled" : "Published"}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="otk-corners relative border border-border bg-surface p-5">
+      <h2 class="otk-eyebrow">Cover image</h2>
+      <div class="mt-4 space-y-4">
+        <div class="space-y-2">
+          <label for="cover_image" class="otk-label">Image path or URL</label>
+          <input
+            id="cover_image"
+            name="cover_image"
+            type="text"
+            class:list={["otk-input font-mono text-sm", errors.cover_image && "otk-input--invalid"]}
+            value={cur.cover_image}
+            placeholder="/uploads/…"
+          />
+          <p class="otk-help">Optional. Shown on the post and in listings.</p>
+          {errors.cover_image && <p class="otk-error">{errors.cover_image}</p>}
+        </div>
+        <div class="space-y-2">
+          <label for="cover_alt" class="otk-label">Image description</label>
+          <input
+            id="cover_alt"
+            name="cover_alt"
+            type="text"
+            class="otk-input"
+            value={cur.cover_alt}
+            placeholder="Describe the image for screen readers"
+          />
+        </div>
+      </div>
+    </section>
+
+    {
+      isEdit && (
+        <section class="border border-accent/30 bg-accent/[0.04] p-5">
+          <h2 class="otk-eyebrow text-accent">Danger zone</h2>
+          <p class="mt-2 text-xs leading-relaxed text-text-muted">
+            Deleting removes this post permanently. This cannot be undone.
+          </p>
+          <button
+            type="submit"
+            form="delete-form"
+            class="otk-btn otk-btn--secondary otk-btn--sm mt-4 border-accent/50 text-accent"
+          >
+            Delete post
+          </button>
+        </section>
+      )
+    }
+  </aside>
+</div>
+
+{
+  isEdit && (
+    <form
+      id="delete-form"
+      method="post"
+      action={`/api/admin/posts/${post.id}`}
+      hidden
+      data-confirm="Delete this post permanently? This cannot be undone."
+    >
+      <input type="hidden" name="csrf" value={csrf} />
+      <input type="hidden" name="action" value="delete" />
+    </form>
+  )
+}
+
+<script>
+  const form = document.getElementById("post-form") as HTMLFormElement | null;
+  const typeSelect = document.querySelector<HTMLSelectElement>("[data-type-select]");
+  const postType = document.getElementById("post-type") as HTMLInputElement | null;
+
+  function pad(n: number) {
+    return String(n).padStart(2, "0");
+  }
+
+  function isoToLocalInput(iso: string): string {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  // Sync every datetime-local input with its hidden UTC ISO field.
+  function initUtcFields() {
+    document.querySelectorAll<HTMLInputElement>("[data-utc-input]").forEach((input) => {
+      const key = input.dataset.utcInput!;
+      const hidden = document.querySelector<HTMLInputElement>(`[data-utc-hidden="${key}"]`);
+      if (!hidden) return;
+      if (hidden.value) input.value = isoToLocalInput(hidden.value);
+      else input.value = isoToLocalInput(new Date().toISOString());
+      input.addEventListener("input", () => {
+        if (!input.value) {
+          hidden.value = "";
+          return;
+        }
+        const d = new Date(input.value);
+        if (!Number.isNaN(d.getTime())) hidden.value = d.toISOString();
+      });
+    });
+  }
+  initUtcFields();
+
+  // Type-specific fields visibility.
+  function syncTypeFields() {
+    if (!typeSelect || !postType) return;
+    postType.value = typeSelect.value;
+    document.querySelectorAll<HTMLElement>("[data-meta-type]").forEach((el) => {
+      el.hidden = el.dataset.metaType !== typeSelect.value;
+    });
+  }
+  if (typeSelect) {
+    typeSelect.addEventListener("change", syncTypeFields);
+    syncTypeFields();
+  }
+
+  // Slug auto-generation while creating.
+  const titleInput = document.getElementById("title") as HTMLInputElement | null;
+  const slugInput = document.getElementById("slug") as HTMLInputElement | null;
+  let slugTouched = !!(slugInput && slugInput.value);
+  if (slugInput) {
+    slugInput.addEventListener("input", () => {
+      slugTouched = slugInput.value.length > 0;
+    });
+  }
+  titleInput?.addEventListener("input", () => {
+    if (!slugInput || slugTouched) return;
+    slugInput.value = titleInput.value
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80);
+  });
+
+  // Live preview (server-rendered + sanitised).
+  const bodyInput = document.getElementById("body_md") as HTMLTextAreaElement | null;
+  const preview = document.getElementById("preview-pane");
+  const csrf = (document.querySelector('input[name="csrf"]') as HTMLInputElement | null)?.value ?? "";
+  let previewTimer: number | undefined;
+  let previewSeq = 0;
+  async function updatePreview() {
+    if (!bodyInput || !preview) return;
+    const seq = ++previewSeq;
+    const md = bodyInput.value;
+    if (!md.trim()) {
+      preview.innerHTML = '<p class="text-text-subtle">Preview appears here as you type.</p>';
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/preview", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ csrf, body_md: md }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { html?: string };
+      if (seq !== previewSeq) return;
+      preview.innerHTML = data.html || '<p class="text-text-subtle">Nothing to preview yet.</p>';
+    } catch {
+      /* keep the previous preview */
+    }
+  }
+  if (bodyInput) {
+    bodyInput.addEventListener("input", () => {
+      window.clearTimeout(previewTimer);
+      previewTimer = window.setTimeout(updatePreview, 350);
+    });
+    updatePreview();
+  }
+
+  // Confirm destructive submits.
+  document.querySelectorAll<HTMLFormElement>("form[data-confirm]").forEach((f) => {
+    f.addEventListener("submit", (event) => {
+      if (!window.confirm(f.dataset.confirm || "Are you sure?")) event.preventDefault();
+    });
+  });
+
+  // Keep the status hint useful when the draft toggle or date changes.
+  const draftBox = document.querySelector<HTMLInputElement>('input[type="checkbox"][name="is_draft"]');
+  const publishedLocal = document.getElementById("published_local") as HTMLInputElement | null;
+  const statusLabel = document.querySelector<HTMLElement>("[data-status-label]");
+  function syncStatusLabel() {
+    if (!statusLabel || !draftBox) return;
+    let label = "Published";
+    if (draftBox.checked) label = "Draft";
+    else if (publishedLocal?.value && new Date(publishedLocal.value).getTime() > Date.now()) label = "Scheduled";
+    statusLabel.textContent = label;
+  }
+  draftBox?.addEventListener("change", syncStatusLabel);
+  publishedLocal?.addEventListener("input", syncStatusLabel);
+  syncStatusLabel();
+  form?.addEventListener("submit", () => window.clearTimeout(previewTimer));
+</script>

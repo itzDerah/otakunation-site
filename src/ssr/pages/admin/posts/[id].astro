@@ -1,0 +1,84 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../../../ssr/layouts/AdminLayout.astro";
+import PostForm from "../../../../components/admin/PostForm.astro";
+import Badge from "../../../../components/ui/Badge.astro";
+import { isResponse, requireAdmin } from "../../../../lib/admin";
+import { TYPE_LABELS, formatDate, getPostById } from "../../../../lib/posts";
+import { takeFormError } from "../../../../lib/flash";
+
+const authOr = requireAdmin(Astro);
+if (isResponse(authOr)) return authOr;
+const auth = authOr;
+
+const id = Number(Astro.params.id);
+const post = Number.isInteger(id) && id > 0 ? getPostById(id) : null;
+
+if (!post) {
+  Astro.response.status = 404;
+}
+
+const flash = takeFormError(Astro.url.searchParams.get("err"));
+const created = Astro.url.searchParams.get("created") === "1";
+const saved = Astro.url.searchParams.get("saved") === "1";
+
+const statusTone = { draft: "neutral", scheduled: "gold", published: "accent" } as const;
+const statusLabel = { draft: "Draft", scheduled: "Scheduled", published: "Published" } as const;
+---
+
+<AdminLayout title={post ? `Edit: ${post.title}` : "Post not found"} auth={auth} active="posts">
+  {
+    !post ? (
+      <div class="max-w-xl">
+        <p class="otk-eyebrow">Content</p>
+        <h1 class="mt-2 text-2xl font-bold text-text">Post not found</h1>
+        <p class="mt-3 text-sm text-text-muted">It may have been deleted.</p>
+        <a href="/admin/posts" class="otk-text-link mt-6 inline-flex text-sm">← Back to posts</a>
+      </div>
+    ) : (
+      <div class="max-w-6xl">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0">
+            <p class="otk-eyebrow">Edit {TYPE_LABELS[post.type].toLowerCase()}</p>
+            <h1 class="mt-2 text-2xl font-bold text-text sm:text-3xl">Edit post</h1>
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-subtle">
+              <Badge tone={statusTone[post.status]}>{statusLabel[post.status]}</Badge>
+              <span>
+                {post.status === "scheduled"
+                  ? `scheduled for ${formatDate(post.published_at, "long")}`
+                  : post.status === "published"
+                    ? `published ${formatDate(post.published_at, "long")}`
+                    : `created ${formatDate(post.created_at, "long")}`}
+              </span>
+              <span>· last updated {formatDate(post.updated_at, "long")}</span>
+            </div>
+          </div>
+          <a href="/admin/posts" class="otk-text-link shrink-0 text-sm">← All posts</a>
+        </div>
+
+        {(created || saved) && (
+          <div role="status" class="mt-6 border border-gold/40 bg-gold/[0.08] px-4 py-3 text-sm text-text">
+            {created ? "Post created." : "Changes saved."}
+          </div>
+        )}
+        {flash && Object.keys(flash.errors).length > 0 && (
+          <div role="alert" class="mt-6 border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-text">
+            Please fix the highlighted fields below.
+          </div>
+        )}
+
+        <div class="mt-8">
+          <PostForm
+            mode="edit"
+            csrf={auth.csrf}
+            actionUrl={`/api/admin/posts/${post.id}`}
+            post={post}
+            values={flash?.values}
+            errors={flash?.errors}
+          />
+        </div>
+      </div>
+    )
+  }
+</AdminLayout>

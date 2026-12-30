@@ -1,0 +1,46 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../../../ssr/layouts/AdminLayout.astro";
+import PostForm from "../../../../components/admin/PostForm.astro";
+import { isResponse, requireAdmin } from "../../../../lib/admin";
+import { isPostType, type PostType } from "../../../../lib/posts";
+import { takeFormError } from "../../../../lib/flash";
+
+const authOr = requireAdmin(Astro);
+if (isResponse(authOr)) return authOr;
+const auth = authOr;
+
+const flash = takeFormError(Astro.url.searchParams.get("err"));
+const requestedType = Astro.url.searchParams.get("type") ?? "";
+const defaultType: PostType = isPostType(requestedType) ? requestedType : "news";
+---
+
+<AdminLayout title="New post" auth={auth} active="new">
+  <div class="max-w-6xl">
+    <p class="otk-eyebrow">Content</p>
+    <h1 class="mt-2 text-2xl font-bold text-text sm:text-3xl">New post</h1>
+    <p class="mt-2 text-sm text-text-muted">
+      Drafts stay private. Publishing — now or at a future time — makes it public.
+    </p>
+
+    {
+      flash && Object.keys(flash.errors).length > 0 && (
+        <div role="alert" class="mt-6 border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-text">
+          Please fix the highlighted fields below.
+        </div>
+      )
+    }
+
+    <div class="mt-8">
+      <PostForm
+        mode="new"
+        csrf={auth.csrf}
+        actionUrl="/api/admin/posts"
+        values={flash?.values}
+        errors={flash?.errors}
+        defaultType={defaultType}
+      />
+    </div>
+  </div>
+</AdminLayout>

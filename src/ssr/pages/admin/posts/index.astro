@@ -1,0 +1,149 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../../../ssr/layouts/AdminLayout.astro";
+import Button from "../../../../components/ui/Button.astro";
+import Badge from "../../../../components/ui/Badge.astro";
+import { isResponse, requireAdmin } from "../../../../lib/admin";
+import {
+  NEWS_CATEGORIES,
+  POST_TYPES,
+  TYPE_LABELS,
+  categoryLabel,
+  formatDate,
+  isPostType,
+  listAdmin,
+  publicPostPath,
+} from "../../../../lib/posts";
+
+const authOr = requireAdmin(Astro);
+if (isResponse(authOr)) return authOr;
+const auth = authOr;
+
+const params = Astro.url.searchParams;
+const typeFilter = params.get("type") ?? "";
+const statusFilter = params.get("status") ?? "";
+const q = params.get("q") ?? "";
+const deleted = params.get("deleted") === "1";
+const missing = params.get("error") === "missing";
+
+const posts = listAdmin({
+  type: isPostType(typeFilter) ? typeFilter : null,
+  status: statusFilter || null,
+  q: q || null,
+});
+
+const statusTone = { draft: "neutral", scheduled: "gold", published: "accent" } as const;
+const statusLabel = { draft: "Draft", scheduled: "Scheduled", published: "Published" } as const;
+const knownCategory = (value: string | null) =>
+  NEWS_CATEGORIES.some((c) => c.value === value) || !value ? categoryLabel(value) : value;
+---
+
+<AdminLayout title="Posts" auth={auth} active="posts">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="otk-eyebrow">Content</p>
+      <h1 class="mt-2 text-2xl font-bold text-text sm:text-3xl">Posts</h1>
+      <p class="mt-2 text-sm text-text-muted">{posts.length} {posts.length === 1 ? "item" : "items"} shown.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <Button href="/admin/posts/new?type=news" variant="primary">New news post</Button>
+    </div>
+  </div>
+
+  {
+    deleted && (
+      <div role="status" class="mt-6 border border-gold/40 bg-gold/[0.08] px-4 py-3 text-sm text-text">
+        Post deleted.
+      </div>
+    )
+  }
+  {
+    missing && (
+      <div role="alert" class="mt-6 border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-text">
+        That post no longer exists.
+      </div>
+    )
+  }
+
+  <form method="get" action="/admin/posts" class="mt-6 grid gap-3 border border-border bg-surface p-4 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:items-end">
+    <div class="space-y-2">
+      <label for="filter-type" class="otk-label">Type</label>
+      <select id="filter-type" name="type" class="otk-input">
+        <option value="">All types</option>
+        {POST_TYPES.map((t) => <option value={t} selected={typeFilter === t}>{TYPE_LABELS[t]}</option>)}
+      </select>
+    </div>
+    <div class="space-y-2">
+      <label for="filter-status" class="otk-label">Status</label>
+      <select id="filter-status" name="status" class="otk-input">
+        <option value="">All statuses</option>
+        <option value="published" selected={statusFilter === "published"}>Published</option>
+        <option value="scheduled" selected={statusFilter === "scheduled"}>Scheduled</option>
+        <option value="draft" selected={statusFilter === "draft"}>Draft</option>
+      </select>
+    </div>
+    <div class="space-y-2">
+      <label for="filter-q" class="otk-label">Search</label>
+      <input id="filter-q" name="q" type="search" class="otk-input" value={q} placeholder="Title, slug or excerpt" />
+    </div>
+    <div class="flex gap-2">
+      <Button type="submit" variant="secondary" size="sm">Filter</Button>
+      <Button href="/admin/posts" variant="ghost" size="sm">Reset</Button>
+    </div>
+  </form>
+
+  <div class="mt-6 border border-border bg-bg">
+    {
+      posts.length === 0 ? (
+        <div class="p-8 text-center">
+          <p class="text-sm text-text-muted">No posts match these filters.</p>
+          <Button href="/admin/posts/new?type=news" variant="secondary" size="sm" class="mt-4">
+            Write the first news post
+          </Button>
+        </div>
+      ) : (
+        <ul class="divide-y divide-border">
+          {posts.map((post) => (
+            <li class="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-5">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <Badge tone={statusTone[post.status]}>{statusLabel[post.status]}</Badge>
+                  <span class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-text-subtle">
+                    {TYPE_LABELS[post.type]}
+                  </span>
+                  {post.type === "news" && post.category && (
+                    <span class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-gold">
+                      {knownCategory(post.category)}
+                    </span>
+                  )}
+                </div>
+                <a href={`/admin/posts/${post.id}`} class="mt-2 block truncate text-base font-bold text-text hover:text-gold">
+                  {post.title}
+                </a>
+                <p class="mt-1 text-xs text-text-subtle">
+                  /{post.slug} ·{" "}
+                  {post.status === "scheduled"
+                    ? `scheduled for ${formatDate(post.published_at, "long")}`
+                    : post.status === "published"
+                      ? `published ${formatDate(post.published_at, "long")}`
+                      : `updated ${formatDate(post.updated_at, "long")}`}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                {post.status === "published" && (
+                  <a href={publicPostPath(post)} class="otk-text-link text-sm" target="_blank" rel="noopener">
+                    View ↗
+                  </a>
+                )}
+                <Button href={`/admin/posts/${post.id}`} variant="secondary" size="sm">
+                  Edit
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</AdminLayout>

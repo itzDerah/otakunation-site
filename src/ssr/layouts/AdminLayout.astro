@@ -1,0 +1,69 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BrandLockup from "../../components/brand/BrandLockup.astro";
+
+interface Props {
+  title: string;
+  auth?: { user: { username: string }; csrf: string } | null;
+  active?: "dashboard" | "posts" | "new";
+}
+
+const { title, auth = null, active } = Astro.props;
+const navBase =
+  "inline-flex min-h-9 items-center rounded-sm px-3 text-sm font-medium transition-colors";
+---
+
+<BaseLayout title={`${title} — Admin`} noindex>
+  <header class="border-b border-border bg-bg">
+    <div class="otk-container flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="min-w-0 rounded-sm py-1" aria-label="Otakunation home">
+          <BrandLockup />
+        </a>
+        <span class="border-l border-border pl-3 text-[0.62rem] font-bold tracking-[0.22em] text-gold uppercase">
+          Admin
+        </span>
+      </div>
+
+      {
+        auth && (
+          <nav class="flex flex-wrap items-center gap-1" aria-label="Admin">
+            <a
+              href="/admin"
+              class:list={[navBase, active === "dashboard" ? "bg-surface text-text" : "text-text-muted hover:text-text"]}
+            >
+              Dashboard
+            </a>
+            <a
+              href="/admin/posts"
+              class:list={[navBase, active === "posts" ? "bg-surface text-text" : "text-text-muted hover:text-text"]}
+            >
+              Posts
+            </a>
+            <a
+              href="/admin/posts/new"
+              class:list={[navBase, active === "new" ? "bg-surface text-text" : "text-text-muted hover:text-text"]}
+            >
+              New post
+            </a>
+            <a href="/" class={`${navBase} text-text-muted hover:text-text`}>
+              View site ↗
+            </a>
+            <form method="post" action="/api/admin/logout" class="inline-flex">
+              <input type="hidden" name="csrf" value={auth.csrf} />
+              <button type="submit" class={`${navBase} text-text-subtle hover:text-text`}>
+                Sign out
+              </button>
+            </form>
+          </nav>
+        )
+      }
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" class="focus:outline-none">
+    <div class="otk-container py-8 sm:py-10">
+      <slot />
+    </div>
+  </main>
+</BaseLayout>

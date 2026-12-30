@@ -1,0 +1,27 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/nav/SiteHeader.astro";
+import SiteFooter from "../../components/nav/SiteFooter.astro";
+import { site } from "../../data/site";
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
+}
+
+const { title, description, image, imageAlt, noindex = false } = Astro.props;
+const abs = (href: string) => (href.startsWith("#") ? `/${href}` : href);
+const links = site.nav.map((link) => ({ ...link, href: abs(link.href), current: false }));
+const cta = { ...site.headerCta, href: abs(site.headerCta.href) };
+---
+
+<BaseLayout title={title} description={description} image={image} imageAlt={imageAlt} noindex={noindex}>
+  <SiteHeader links={links} brandHref="/" cta={cta} />
+  <main id="main" tabindex="-1" class="focus:outline-none">
+    <slot />
+  </main>
+  <SiteFooter hrefPrefix="/" />
+</BaseLayout>

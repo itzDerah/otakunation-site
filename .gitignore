@@ -1,5 +1,7 @@
 # build output
 dist/
+# local server data (sqlite, uploads)
+.data/
 # generated types
 .astro/
 

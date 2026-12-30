@@ -1,0 +1,132 @@
+---
+export const prerender = false;
+
+import { ArrowRight } from "@lucide/astro";
+import PublicLayout from "../../../ssr/layouts/PublicLayout.astro";
+import Container from "../../../components/ui/Container.astro";
+import Badge from "../../../components/ui/Badge.astro";
+import {
+  NEWS_CATEGORIES,
+  categoryLabel,
+  formatDate,
+  listPublished,
+} from "../../../lib/posts";
+import { markdownToText } from "../../../lib/markdown";
+
+const categoryParam = Astro.url.searchParams.get("category");
+const activeCategory = NEWS_CATEGORIES.some((c) => c.value === categoryParam)
+  ? (categoryParam as string)
+  : null;
+const posts = listPublished("news", { limit: 30, category: activeCategory });
+const tabs = [{ value: "", label: "All" }, ...NEWS_CATEGORIES];
+---
+
+<PublicLayout
+  title="News & Updates"
+  description="Platform milestones, ecosystem previews and community dispatches from Otakunation."
+>
+  <section class="otk-section border-b border-border">
+    <Container>
+      <p class="otk-eyebrow">News &amp; updates</p>
+      <h1 class="mt-4 max-w-3xl text-3xl font-extrabold leading-[1.05] tracking-tight text-text sm:text-5xl">
+        Dispatches from the nation.
+      </h1>
+      <p class="otk-lede mt-5">
+        Platform milestones, ecosystem previews and community news — published here when
+        they are verified.
+      </p>
+
+      <nav aria-label="News categories" class="mt-8 flex flex-wrap gap-2">
+        {
+          tabs.map((tab) => {
+            const isActive = (tab.value || null) === activeCategory;
+            const href = tab.value ? `/news?category=${tab.value}` : "/news";
+            return (
+              <a
+                href={href}
+                aria-current={isActive ? "page" : undefined}
+                class:list={[
+                  "inline-flex min-h-9 items-center rounded-sm border px-3.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors",
+                  isActive
+                    ? "border-gold/60 bg-gold/10 text-gold"
+                    : "border-border text-text-muted hover:border-border-strong hover:text-text",
+                ]}
+              >
+                {tab.label}
+              </a>
+            );
+          })
+        }
+      </nav>
+    </Container>
+  </section>
+
+  <section class="otk-section">
+    <Container>
+      {
+        posts.length === 0 ? (
+          <div class="otk-corners relative border border-border bg-surface p-8 sm:p-10">
+            <Badge tone="neutral">No dispatches yet</Badge>
+            <h2 class="mt-4 text-2xl font-bold leading-tight text-text sm:text-3xl">
+              {activeCategory
+                ? `Nothing in ${categoryLabel(activeCategory)} yet.`
+                : "The first dispatch is on its way."}
+            </h2>
+            <p class="mt-3 max-w-prose text-sm leading-relaxed text-text-muted">
+              {activeCategory
+                ? "Try another category — new updates will appear here as soon as they are published."
+                : "When Otakunation has a verified update, it will appear here first."}
+            </p>
+            {activeCategory && (
+              <a href="/news" class="otk-text-link mt-6 inline-flex items-center gap-1.5 text-sm">
+                View all news
+                <ArrowRight class="size-4" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        ) : (
+          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post) => (
+              <article class="otk-corners relative flex flex-col overflow-hidden border border-border bg-surface">
+                {post.cover_image && (
+                  <a href={`/news/${post.slug}`} class="block aspect-[16/9] overflow-hidden border-b border-border bg-bg-subtle">
+                    <img
+                      src={post.cover_image}
+                      alt={post.cover_alt ?? ""}
+                      class="h-full w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
+                )}
+                <div class="flex flex-1 flex-col p-5 sm:p-6">
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <Badge tone="gold">{categoryLabel(post.category)}</Badge>
+                    <time datetime={post.published_at} class="text-xs text-text-subtle">
+                      {formatDate(post.published_at, "long")}
+                    </time>
+                  </div>
+                  <h2 class="mt-3 text-xl font-bold leading-tight text-text">
+                    <a href={`/news/${post.slug}`} class="transition-colors hover:text-gold">
+                      {post.title}
+                    </a>
+                  </h2>
+                  <p class="mt-3 text-sm leading-relaxed text-text-muted">
+                    {post.excerpt || markdownToText(post.body_md, 180)}
+                  </p>
+                  <a
+                    href={`/news/${post.slug}`}
+                    class="otk-text-link mt-5 inline-flex items-center gap-1.5 text-sm"
+                  >
+                    Read more
+                    <ArrowRight class="size-4" aria-hidden="true" />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        )
+      }
+    </Container>
+  </section>
+</PublicLayout>

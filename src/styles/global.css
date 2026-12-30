@@ -1149,3 +1149,144 @@
     text-wrap: pretty;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * Editorial prose — sanitised Markdown from news articles and pages
+ * ------------------------------------------------------------------ */
+.otk-prose {
+  color: var(--otk-text);
+  font-size: 0.95rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.otk-prose > * + * {
+  margin-top: 1.1em;
+}
+
+.otk-prose h2 {
+  margin-top: 1.9em;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--otk-text);
+}
+
+.otk-prose h3 {
+  margin-top: 1.6em;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--otk-text);
+}
+
+.otk-prose h4 {
+  margin-top: 1.4em;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--otk-text);
+}
+
+.otk-prose p {
+  color: var(--otk-text-muted);
+}
+
+.otk-prose strong {
+  color: var(--otk-text);
+  font-weight: 600;
+}
+
+.otk-prose a {
+  color: var(--otk-gold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.otk-prose a:hover {
+  color: var(--otk-text);
+}
+
+.otk-prose ul,
+.otk-prose ol {
+  padding-left: 1.35em;
+  color: var(--otk-text-muted);
+}
+
+.otk-prose ul {
+  list-style: disc;
+}
+
+.otk-prose ol {
+  list-style: decimal;
+}
+
+.otk-prose li + li {
+  margin-top: 0.35em;
+}
+
+.otk-prose li::marker {
+  color: var(--otk-gold);
+}
+
+.otk-prose blockquote {
+  border-left: 2px solid var(--otk-gold);
+  padding-left: 1em;
+  font-style: italic;
+  color: var(--otk-text-muted);
+}
+
+.otk-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--otk-surface);
+  border: 1px solid var(--otk-border);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+
+.otk-prose pre {
+  background: var(--otk-surface);
+  border: 1px solid var(--otk-border);
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.otk-prose pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.otk-prose img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--otk-border);
+  border-radius: 8px;
+}
+
+.otk-prose hr {
+  border: 0;
+  border-top: 1px solid var(--otk-border);
+  margin: 2em 0;
+}
+
+.otk-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+.otk-prose th,
+.otk-prose td {
+  border: 1px solid var(--otk-border);
+  padding: 0.5em 0.7em;
+  text-align: left;
+}
+
+.otk-prose th {
+  color: var(--otk-text);
+  font-weight: 600;
+}

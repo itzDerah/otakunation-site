@@ -1,0 +1,140 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../../ssr/layouts/AdminLayout.astro";
+import Button from "../../../components/ui/Button.astro";
+import Badge from "../../../components/ui/Badge.astro";
+import { isResponse, requireAdmin } from "../../../lib/admin";
+import {
+  POST_TYPES,
+  TYPE_LABELS,
+  categoryLabel,
+  formatDate,
+  postCountByType,
+  postCounts,
+  recentlyUpdated,
+  scheduledUpcoming,
+} from "../../../lib/posts";
+
+const authOr = requireAdmin(Astro);
+if (isResponse(authOr)) return authOr;
+const auth = authOr;
+
+const counts = postCounts();
+const perType = POST_TYPES.map((type) => ({ type, label: TYPE_LABELS[type], ...postCountByType(type) }));
+const upcoming = scheduledUpcoming(5);
+const recent = recentlyUpdated(6);
+
+const statusTone = { draft: "neutral", scheduled: "gold", published: "accent" } as const;
+const statusLabel = { draft: "Draft", scheduled: "Scheduled", published: "Published" } as const;
+---
+
+<AdminLayout title="Dashboard" auth={auth} active="dashboard">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="otk-eyebrow">Overview</p>
+      <h1 class="mt-2 text-2xl font-bold text-text sm:text-3xl">Dashboard</h1>
+      <p class="mt-2 text-sm text-text-muted">
+        Signed in as <span class="font-semibold text-text">{auth.user.username}</span>.
+      </p>
+    </div>
+    <Button href="/admin/posts/new" variant="primary">
+      New post
+    </Button>
+  </div>
+
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {
+      [
+        { label: "Published", value: counts.published, href: "/admin/posts?status=published" },
+        { label: "Scheduled", value: counts.scheduled, href: "/admin/posts?status=scheduled" },
+        { label: "Drafts", value: counts.draft, href: "/admin/posts?status=draft" },
+        { label: "Total posts", value: counts.total, href: "/admin/posts" },
+      ].map((card) => (
+        <a href={card.href} class="otk-corners relative block border border-border bg-surface p-5 transition-colors hover:border-gold/40">
+          <p class="otk-eyebrow">{card.label}</p>
+          <p class="mt-3 text-3xl font-extrabold tracking-tight text-text">{card.value}</p>
+        </a>
+      ))
+    }
+  </div>
+
+  <div class="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <section>
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-text">Scheduled queue</h2>
+        <a href="/admin/posts?status=scheduled" class="otk-text-link text-sm">View all</a>
+      </div>
+      <div class="mt-4 border border-border bg-bg">
+        {
+          upcoming.length === 0 ? (
+            <p class="p-5 text-sm text-text-muted">Nothing is scheduled right now.</p>
+          ) : (
+            <ul class="divide-y divide-border">
+              {upcoming.map((post) => (
+                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
+                  <a href={`/admin/posts/${post.id}`} class="min-w-0 text-sm font-semibold text-text hover:text-gold">
+                    {post.title}
+                  </a>
+                  <span class="text-xs text-text-subtle">
+                    {TYPE_LABELS[post.type]} · publishes {formatDate(post.published_at, "long")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </section>
+
+    <section>
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-text">Recently updated</h2>
+        <a href="/admin/posts" class="otk-text-link text-sm">All posts</a>
+      </div>
+      <div class="mt-4 border border-border bg-bg">
+        {
+          recent.length === 0 ? (
+            <p class="p-5 text-sm text-text-muted">No posts yet. Create your first one.</p>
+          ) : (
+            <ul class="divide-y divide-border">
+              {recent.map((post) => (
+                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
+                  <div class="min-w-0">
+                    <a href={`/admin/posts/${post.id}`} class="block truncate text-sm font-semibold text-text hover:text-gold">
+                      {post.title}
+                    </a>
+                    <span class="text-xs text-text-subtle">
+                      {TYPE_LABELS[post.type]}
+                      {post.type === "news" && post.category ? ` · ${categoryLabel(post.category)}` : ""}
+                    </span>
+                  </div>
+                  <Badge tone={statusTone[post.status]}>{statusLabel[post.status]}</Badge>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </section>
+  </div>
+
+  <section class="mt-10">
+    <h2 class="text-lg font-bold text-text">Content</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {
+        perType.map((item) => (
+          <a
+            href={`/admin/posts?type=${item.type}`}
+            class="block border border-border bg-surface p-4 transition-colors hover:border-gold/40"
+          >
+            <p class="text-sm font-semibold text-text">{item.label}</p>
+            <p class="mt-1 text-xs text-text-subtle">
+              {item.published} published · {item.total} total
+            </p>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</AdminLayout>
