@@ -1,0 +1,9 @@
+[Unit]
+Description=Backup the Otakunation database and uploads
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/apps/otakunation-site/scripts/backup.sh
+Nice=10
+IOSchedulingClass=idle
