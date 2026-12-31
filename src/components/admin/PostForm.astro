@@ -42,8 +42,9 @@ const isEdit = mode === "edit" && post;
 const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new Date().toISOString() ? "scheduled" : "published");
 ---
 
-<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
-  <form method="post" action={actionUrl} id="post-form" class="min-w-0 space-y-6" enctype="multipart/form-data" novalidate>
+<form method="post" action={actionUrl} id="post-form" enctype="multipart/form-data" novalidate>
+  <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+    <div class="min-w-0 space-y-6">
     <input type="hidden" name="csrf" value={csrf} />
     <input type="hidden" name="type" id="post-type" value={type} />
 
@@ -141,9 +142,9 @@ const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new 
         )
       }
     </div>
-  </form>
+    </div>
 
-  <aside class="space-y-6 lg:sticky lg:top-6">
+    <aside class="space-y-6 lg:sticky lg:top-6">
     <section class="otk-corners relative border border-border bg-surface p-5">
       <h2 class="otk-eyebrow">Publishing</h2>
 
@@ -334,8 +335,9 @@ const status = post?.status ?? (cur.is_draft ? "draft" : cur.published_at > new 
         </section>
       )
     }
-  </aside>
-</div>
+    </aside>
+  </div>
+</form>
 
 {
   isEdit && (
